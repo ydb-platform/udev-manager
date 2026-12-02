@@ -39,6 +39,14 @@ func NewScatter[T Instance](
 	return d.Subscribe(mux.SinkFromChan(ch))
 }
 
+// avoid calling dev.Debug() if v5 is not enabled
+// see how expensive it is: https://github.com/ydb-platform/udev-manager/pull/25#issuecomment-7293060416
+func logDeviceV5(format string, dev udev.Device) {
+	if v := klog.V(5); v.Enabled() {
+		v.Infof(format, dev.Debug())
+	}
+}
+
 func (s *Scatter[T]) added(dev udev.Device) {
 	if dev == nil {
 		klog.Errorf("device is nil")
@@ -51,7 +59,7 @@ func (s *Scatter[T]) added(dev udev.Device) {
 	}
 
 	if template == nil {
-		klog.V(5).Infof("unmatched device: %q, template is nil", dev.Debug())
+		logDeviceV5("unmatched device: %q, template is nil", dev)
 		return
 	}
 
@@ -61,11 +69,11 @@ func (s *Scatter[T]) added(dev udev.Device) {
 		return
 	}
 	if len(instances) == 0 {
-		klog.V(5).Infof("unmatched device: %q, mapper returned no instances", dev.Debug())
+		logDeviceV5("unmatched device: %q, mapper returned no instances", dev)
 		return
 	}
 
-	klog.V(5).Infof("Init: Matched device: %q", dev.Debug())
+	logDeviceV5("Init: Matched device: %q", dev)
 
 	if res, ok := s.routes[*template]; ok {
 		klog.V(5).Infof("Init: Matched resource: %s", res.Name())
@@ -105,7 +113,7 @@ func (s *Scatter[T]) removed(dev udev.Device) {
 	}
 
 	if template == nil {
-		klog.V(5).Infof("unmatched device: %q, template is nil", dev.Debug())
+		logDeviceV5("unmatched device: %q, template is nil", dev)
 		return
 	}
 
@@ -115,11 +123,11 @@ func (s *Scatter[T]) removed(dev udev.Device) {
 		return
 	}
 	if len(instances) == 0 {
-		klog.V(5).Infof("unmatched device: %q, mapper returned no instances for 'Removed'", dev.Debug())
+		logDeviceV5("unmatched device: %q, mapper returned no instances for 'Removed'", dev)
 		return
 	}
 
-	klog.V(5).Infof("Removed: Matched device: %q", dev.Debug())
+	logDeviceV5("Removed: Matched device: %q", dev)
 
 	if res, ok := s.routes[*template]; ok {
 		klog.V(5).Infof("Removed: Matched resource: %s", res.Name())
