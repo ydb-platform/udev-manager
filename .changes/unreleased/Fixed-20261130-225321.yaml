@@ -1,3 +1,0 @@
-kind: Fixed
-body: Do not read all sysfs attributes of every device for disabled verbose logs; cuts startup CPU about 3.5 times
-time: 2026-11-30T22:53:21.428251889+01:00
